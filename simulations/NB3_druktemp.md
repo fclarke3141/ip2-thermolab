@@ -222,9 +222,10 @@ Schrijf een functie die de temperatuur van het gas in onze simulatie bepaalt:
 
 ```python tags=["NB3_tempfun"]
 def temperature(particles) -> float:
-    temp = 0.0 
-    ### YOUR CODE HERE ###
+    k_B = 1.380649e-23
+    temp = np.mean([p.kin_energy for p in particles]) / k_B
     return temp
+   
 ```
 
 <!-- #region tags=[] -->
@@ -246,13 +247,13 @@ create_particles(particles)
 for i in range(100):
     take_time_step(particles)
     # vastleggen van temperatuur per tijdstap
-    ### YOUR CODE HERE ###
+    temperatures[i] = temperature(particles)
 
 plt.figure()
 plt.xlabel('Time')
 plt.ylabel('Temperature')
 # plotten van tijd tegen temperatuur
-### YOUR CODE HERE ###
+plt.plot(times, temperatures)
 plt.show()
 ```
 
@@ -347,8 +348,13 @@ particles = []
 pressures = np.zeros(100, dtype=float)
 times = np.linspace(1, 100, 100)
 
-### YOUR CODE HERE ###
+create_particles(particles)
 
+for i in range(100):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+    
 plt.figure()
 plt.xlabel('Time [step]')
 plt.ylabel('Pressure [a.u.]')
@@ -377,7 +383,25 @@ Zet je initiële waarden weer terug.
 
 ```python tags=[]
 ### YOUR CODE HERE ###
+N = 400
+BOX_SIZE_0 = 10 * np.sqrt(10)
 
+particles = []
+pressures_400 = np.zeros(100)
+create_particles(particles)
+
+for i in range(100):
+    take_time_step(particles)
+    pressures_400[i] = pressure
+
+N = 40
+BOX_SIZE_0 = 10
+
+plt.figure()
+plt.plot(times, pressures_400, '-r')
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+plt.show()
 ```
 
 Een goedkoper alternatief bestaat uit het middelen van de druk over de tijd.
@@ -426,7 +450,17 @@ times = np.linspace(1, N_steps, N_steps)
 create_particles(particles)
 
 ### YOUR CODE HERE ###
+pressure = 0.0
 
+for i in range(N_steps):
+    take_time_step(particles)
+    pressures[i] = pressure
+
+plt.figure()
+plt.plot(times, pressures, '-r')
+plt.xlabel('Time [step]')
+plt.ylabel('Pressure [a.u.]')
+plt.show()
 ```
 
 Met de middeling kun je beter zien wat de gemiddelde waarde voor de druk in dit systeem is. Als dit voor jouw simulatie lastig is kan je de factor `alpha` aanpassen in de functie 'handle_walls`, zodat je over een langere periode het gemiddelde neemt. Hou daarbij wel rekening met de eis in [bovenstaande formule](int_norm)
@@ -437,7 +471,7 @@ We kunnen de gevonden druk nu wel uitdrukken in SI-eenheden met behulp van de vo
 ```
 
 ```{solution} ex-druktemp-7
-### YOUR CODE HERE ###
+In de simulatie delen we de kracht op de wanden door de totale lengte van de wanden. Daardoor heeft de druk in het 2D-model na omrekening naar SI de eenheid N/m. De druk in een echte fietsband is kracht per oppervlakte en heeft de eenheid N/m². Om de simulatiewaarde met 10 bar te vergelijken, moeten we eerst een dikte voor het 2D-model kiezen.
 ```
 
 
@@ -449,7 +483,7 @@ Leg op basis van de vormen die je ziet en de bijbehorende wiskunde uit dat dit e
 ```
 
 ```{solution} ex-druktemp-8
-### YOUR CODE HERE ###
+Het gemiddelde is voortschrijdend omdat het bij elke tijdstap opnieuw wordt berekend. De nieuste drukmeting krijgt een gewicht van 0,1. Bij elke volgende tijdstap wordt het gewicht van die meting met 0,9 vermenigvuldigd. Daardoor neemt het gewicht van oudere metingen exponentieel af en worden de pieken in de grafiek afgevlakt
 ```
 
 
@@ -479,7 +513,12 @@ Controleer of je uitkomst overeenkomt met de theorie en verifieer hiermee de cod
 ```
 
 ```python
-### YOUR CODE HERE ###
+
+pressure_theory = N * V_0**2 / (2 * BOX_SIZE_0**2)
+pressure_simulation = np.mean(pressures[50:])
+
+print("Theoretical pressure:", pressure_theory)
+print("Simulated pressure:", pressure_simulation)
 ```
 
 In [de formule voor de tweedimensionale druk](2d_pressure) kan je de structuur van de ideale gaswet herkennen. 
@@ -492,8 +531,18 @@ Herleid dezelfde formule af voor het driedimensionale geval. Laat zien welke rel
 
 
 ```{solution} ex-druktemp9b
-Geef hier de relatie tussen de constanten...
-### YOUR CODE HERE ###
+Als een deeltje tegen een wand loodrecht op de $x$-as botst, keert $v_x$ om. De wand krijgt dan een impuls van $2m|v_x|$. Tussen twee botsingen met dezelfde wand legt het deeltje in de $x$-richting een afstand $2L$ af. Dat duurt $2L/|v_x|$.
+
+Als je de impuls deelt door die tijd, krijg je een gemiddelde kracht van $mv_x^2/L$. Door de krachten van alle deeltjes op te tellen en te delen door het wandoppervlak $L^2$, krijg je
+
+$$
+P = \frac{mN}{V}\langle v_x^2\rangle
+  = \frac{mN}{3V}\langle v^2\rangle.
+$$
+
+Die factor $1/3$ komt doordat de drie richtingen gemiddeld evenveel bijdragen aan $v^2$. In 3D geldt ook $\frac{1}{2}m\langle v^2\rangle = \frac{3}{2}k_BT$. Als je dit invult, krijg je $PV = Nk_BT$.
+
+De ideale gaswet is $PV = nRT$. Omdat $N = nN_A$, volgt dat $R = N_Ak_B$.
 ```
 
 
