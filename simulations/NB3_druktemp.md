@@ -449,7 +449,7 @@ times = np.linspace(1, N_steps, N_steps)
 
 create_particles(particles)
 
-### YOUR CODE HERE ###
+
 pressure = 0.0
 
 for i in range(N_steps):
@@ -572,10 +572,72 @@ Je ziet dat de druk een statistisch bepaalde grootheid is die met de tijd variee
 ```
 
 ```python
+def pressure_samples():
+    particles = []
+    create_particles(particles)
+
+    # Laat de simulatie eerst even lopen
+    for i in range(500):
+        take_time_step(particles)
+
+    # Gebruik langere meetintervallen voor een grotere doos
+    steps_per_sample = round(20 * BOX_SIZE_0 / 10)
+    samples = np.zeros(400)
+
+    for i in range(len(samples)):
+        total_impulse = 0.0
+
+        for j in range(steps_per_sample):
+            take_time_step(particles)
+            total_impulse += impulse_outward
+
+        samples[i] = total_impulse / (4 * BOX_SIZE_0 * DT * steps_per_sample)
+
+    return samples
 
 
+N = 40
+BOX_SIZE_0 = 10
+p40 = pressure_samples()
 
+N = 80
+BOX_SIZE_0 = 10 * np.sqrt(2)
+p80 = pressure_samples()
+
+# Zet de oorspronkelijke instellingen terug
+N = 40
+BOX_SIZE_0 = 10
+
+# Vergelijk de eerste en tweede helft van elke meting
+for count, samples in [(40, p40), (80, p80)]:
+    plt.figure()
+    plt.hist(
+        [samples[:200], samples[200:]],
+        bins=20,
+        density=True,
+        histtype='step',
+        label=['Eerste helft', 'Tweede helft']
+    )
+    plt.title(f'Drukverdeling bij {count} deeltjes')
+    plt.xlabel('Druk [a.u.]')
+    plt.ylabel('Kansdichtheid')
+    plt.legend()
+    plt.show()
+
+width40 = np.std(p40, ddof=1)
+width80 = np.std(p80, ddof=1)
+
+print(f'Standaardafwijking bij 40 deeltjes: {width40:.3f}')
+print(f'Standaardafwijking bij 80 deeltjes: {width80:.3f}')
+print(f'Verhouding 80 / 40: {width80 / width40:.2f}')
+
+estimate = width80 * np.sqrt(80 / 1e23)
+print(f'Geschatte standaardafwijking bij 10^23 deeltjes: {estimate:.2e} a.u.')
 ```
+
+De eerste en tweede helft van elke simulatie geven ongeveer dezelfde drukverdeling. Daarom lijkt de simulatieduur lang genoeg voor deze vergelijking. Als maat voor de breedte van de verdeling heb ik de standaardafwijking gebruikt. Bij 40 deeltjes was die 0,146 a.u. en bij 80 deeltjes 0,106 a.u.
+
+De verhouding tussen de standaardafwijkingen is ongeveer 0,72. De verwachte verhouding als de standaardafwijking evenredig is met 1/sqrtN. Als we aannemen dat dit verband ook geldt voor \(10^{23}\) deeltjes, schatten we de standaardafwijking op (2.99*10^-12) a.u.
 
 ```python
 
